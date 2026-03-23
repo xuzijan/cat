@@ -84,18 +84,43 @@ class Helper(contextlib.ContextDecorator):
                             if suffix == "gate_proj":
                                 module.register_buffer('gate_weight_U_top', v.t().to(torch.bfloat16))
                                 module.register_buffer('gate_weight_SVh_top', u.t().to(torch.bfloat16))
+                                # Optional Skip buffers (only exist for mode=skip-only).
+                                skip_perm_path = os.path.join(dump_dest, f"{name}.{suffix}.skip_perm")
+                                if os.path.exists(skip_perm_path):
+                                    perm = torch.load(skip_perm_path, map_location=torch.device(infer_device()))
+                                    invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
+                                    BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
+                                    module.register_buffer('gate_weight_skip_perm', perm)
+                                    module.register_buffer('gate_weight_skip_invA1', invA1.to(torch.bfloat16))
+                                    module.register_buffer('gate_weight_skip_BA1', BA1.to(torch.bfloat16))
                                 module.gate_proj = None
                                 del module.gate_proj
                                 utils.clear_torch_cache()
                             elif suffix == "up_proj":
                                 module.register_buffer('up_weight_U_top', v.t().to(torch.bfloat16))
                                 module.register_buffer('up_weight_SVh_top', u.t().to(torch.bfloat16))
+                                skip_perm_path = os.path.join(dump_dest, f"{name}.{suffix}.skip_perm")
+                                if os.path.exists(skip_perm_path):
+                                    perm = torch.load(skip_perm_path, map_location=torch.device(infer_device()))
+                                    invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
+                                    BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
+                                    module.register_buffer('up_weight_skip_perm', perm)
+                                    module.register_buffer('up_weight_skip_invA1', invA1.to(torch.bfloat16))
+                                    module.register_buffer('up_weight_skip_BA1', BA1.to(torch.bfloat16))
                                 module.up_proj = None
                                 del module.up_proj
                                 utils.clear_torch_cache()
                             else:
                                 module.register_buffer('down_weight_U_top', v.t().to(torch.bfloat16))
                                 module.register_buffer('down_weight_SVh_top', u.t().to(torch.bfloat16))
+                                skip_perm_path = os.path.join(dump_dest, f"{name}.{suffix}.skip_perm")
+                                if os.path.exists(skip_perm_path):
+                                    perm = torch.load(skip_perm_path, map_location=torch.device(infer_device()))
+                                    invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
+                                    BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
+                                    module.register_buffer('down_weight_skip_perm', perm)
+                                    module.register_buffer('down_weight_skip_invA1', invA1.to(torch.bfloat16))
+                                    module.register_buffer('down_weight_skip_BA1', BA1.to(torch.bfloat16))
                                 module.down_proj = None
                                 del module.down_proj
                                 utils.clear_torch_cache()
@@ -118,24 +143,56 @@ class Helper(contextlib.ContextDecorator):
                             if suffix == "q_proj":
                                 module.register_buffer('q_weight_U_top', v.t().to(torch.bfloat16))
                                 module.register_buffer('q_weight_SVh_top', u.t().to(torch.bfloat16))
+                                skip_perm_path = os.path.join(dump_dest, f"{name}.{suffix}.skip_perm")
+                                if os.path.exists(skip_perm_path):
+                                    perm = torch.load(skip_perm_path, map_location=torch.device(infer_device()))
+                                    invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
+                                    BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
+                                    module.register_buffer('q_weight_skip_perm', perm)
+                                    module.register_buffer('q_weight_skip_invA1', invA1.to(torch.bfloat16))
+                                    module.register_buffer('q_weight_skip_BA1', BA1.to(torch.bfloat16))
                                 module.q_proj = None
                                 del module.q_proj
                                 utils.clear_torch_cache()
                             elif suffix == "k_proj":
                                 module.register_buffer('k_weight_U_top', v.t().to(torch.bfloat16))
                                 module.register_buffer('k_weight_SVh_top', u.t().to(torch.bfloat16))
+                                skip_perm_path = os.path.join(dump_dest, f"{name}.{suffix}.skip_perm")
+                                if os.path.exists(skip_perm_path):
+                                    perm = torch.load(skip_perm_path, map_location=torch.device(infer_device()))
+                                    invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
+                                    BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
+                                    module.register_buffer('k_weight_skip_perm', perm)
+                                    module.register_buffer('k_weight_skip_invA1', invA1.to(torch.bfloat16))
+                                    module.register_buffer('k_weight_skip_BA1', BA1.to(torch.bfloat16))
                                 module.k_proj = None
                                 del module.k_proj
                                 utils.clear_torch_cache()
                             elif suffix == "o_proj":
                                 module.register_buffer('o_weight_U_top', v.t().to(torch.bfloat16))
                                 module.register_buffer('o_weight_SVh_top', u.t().to(torch.bfloat16))
+                                skip_perm_path = os.path.join(dump_dest, f"{name}.{suffix}.skip_perm")
+                                if os.path.exists(skip_perm_path):
+                                    perm = torch.load(skip_perm_path, map_location=torch.device(infer_device()))
+                                    invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
+                                    BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
+                                    module.register_buffer('o_weight_skip_perm', perm)
+                                    module.register_buffer('o_weight_skip_invA1', invA1.to(torch.bfloat16))
+                                    module.register_buffer('o_weight_skip_BA1', BA1.to(torch.bfloat16))
                                 module.o_proj = None
                                 del module.o_proj
                                 utils.clear_torch_cache()
                             elif suffix == "v_proj":
                                 module.register_buffer('v_weight_U_top', v.t().to(torch.bfloat16))
                                 module.register_buffer('v_weight_SVh_top', u.t().to(torch.bfloat16))
+                                skip_perm_path = os.path.join(dump_dest, f"{name}.{suffix}.skip_perm")
+                                if os.path.exists(skip_perm_path):
+                                    perm = torch.load(skip_perm_path, map_location=torch.device(infer_device()))
+                                    invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
+                                    BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
+                                    module.register_buffer('v_weight_skip_perm', perm)
+                                    module.register_buffer('v_weight_skip_invA1', invA1.to(torch.bfloat16))
+                                    module.register_buffer('v_weight_skip_BA1', BA1.to(torch.bfloat16))
                                 module.v_proj = None
                                 del module.v_proj
                                 utils.clear_torch_cache()

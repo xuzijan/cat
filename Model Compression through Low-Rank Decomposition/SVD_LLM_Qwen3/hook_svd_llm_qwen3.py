@@ -269,47 +269,110 @@ def llama_attn_forward_svd(module: torch.nn.Module,
             if module.q_proj_use > 0:
                 query_states = module.q_proj(hidden_states)
             else:
-                if hidden_states.device != module.q_weight_U_top.device:
-                    module.q_weight_U_top = module.q_weight_U_top.to(hidden_states.device)
-                tmp = torch.nn.functional.linear(hidden_states, module.q_weight_U_top)
-                if tmp.device != module.q_weight_SVh_top.device:
-                    module.q_weight_SVh_top = module.q_weight_SVh_top.to(tmp.device)
-                
-                if kwargs['optim_bias']:
-                    q_bias = getattr(module, 'q_bias').to(tmp.device)
-                    query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top, q_bias)
+                if hasattr(module, 'q_weight_skip_perm'):
+                    if hidden_states.device != module.q_weight_U_top.device:
+                        module.q_weight_U_top = module.q_weight_U_top.to(hidden_states.device)
+                    if hidden_states.device != module.q_weight_skip_BA1.device:
+                        module.q_weight_skip_BA1 = module.q_weight_skip_BA1.to(hidden_states.device)
+                    if hidden_states.device != module.q_weight_skip_invA1.device:
+                        module.q_weight_skip_invA1 = module.q_weight_skip_invA1.to(hidden_states.device)
+
+                    q_bias = None
+                    if kwargs['optim_bias']:
+                        q_bias = getattr(module, 'q_bias').to(hidden_states.device)
+
+                    query_states = proj_svd_skip_llm(
+                        hidden_states,
+                        module.q_weight_U_top,
+                        module.q_weight_skip_BA1,
+                        module.q_weight_skip_invA1,
+                        module.q_weight_skip_perm,
+                        b=q_bias,
+                    )
                 else:
-                    query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top)
+                    if hidden_states.device != module.q_weight_U_top.device:
+                        module.q_weight_U_top = module.q_weight_U_top.to(hidden_states.device)
+                    tmp = torch.nn.functional.linear(hidden_states, module.q_weight_U_top)
+                    if tmp.device != module.q_weight_SVh_top.device:
+                        module.q_weight_SVh_top = module.q_weight_SVh_top.to(tmp.device)
+                    
+                    if kwargs['optim_bias']:
+                        q_bias = getattr(module, 'q_bias').to(tmp.device)
+                        query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top, q_bias)
+                    else:
+                        query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top)
                 
             if module.k_proj_use > 0:
                 key_states = module.k_proj(hidden_states)
             else:
-                if hidden_states.device != module.k_weight_U_top.device:
-                    module.k_weight_U_top = module.k_weight_U_top.to(hidden_states.device)
-                tmp = torch.nn.functional.linear(hidden_states, module.k_weight_U_top)
-                if tmp.device != module.k_weight_SVh_top.device:
-                    module.k_weight_SVh_top = module.k_weight_SVh_top.to(tmp.device)
-                
-                if kwargs['optim_bias']:
-                    k_bias = getattr(module, 'k_bias').to(tmp.device)
-                    key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top, k_bias)
+                if hasattr(module, 'k_weight_skip_perm'):
+                    if hidden_states.device != module.k_weight_U_top.device:
+                        module.k_weight_U_top = module.k_weight_U_top.to(hidden_states.device)
+                    if hidden_states.device != module.k_weight_skip_BA1.device:
+                        module.k_weight_skip_BA1 = module.k_weight_skip_BA1.to(hidden_states.device)
+                    if hidden_states.device != module.k_weight_skip_invA1.device:
+                        module.k_weight_skip_invA1 = module.k_weight_skip_invA1.to(hidden_states.device)
+
+                    k_bias = None
+                    if kwargs['optim_bias']:
+                        k_bias = getattr(module, 'k_bias').to(hidden_states.device)
+
+                    key_states = proj_svd_skip_llm(
+                        hidden_states,
+                        module.k_weight_U_top,
+                        module.k_weight_skip_BA1,
+                        module.k_weight_skip_invA1,
+                        module.k_weight_skip_perm,
+                        b=k_bias,
+                    )
                 else:
-                    key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top)
+                    if hidden_states.device != module.k_weight_U_top.device:
+                        module.k_weight_U_top = module.k_weight_U_top.to(hidden_states.device)
+                    tmp = torch.nn.functional.linear(hidden_states, module.k_weight_U_top)
+                    if tmp.device != module.k_weight_SVh_top.device:
+                        module.k_weight_SVh_top = module.k_weight_SVh_top.to(tmp.device)
+                    
+                    if kwargs['optim_bias']:
+                        k_bias = getattr(module, 'k_bias').to(tmp.device)
+                        key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top, k_bias)
+                    else:
+                        key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top)
                 
             if module.v_proj_use > 0:
                 value_states = module.v_proj(hidden_states)
             else:
-                if hidden_states.device != module.v_weight_U_top.device:
-                    module.v_weight_U_top = module.v_weight_U_top.to(hidden_states.device)
-                tmp = torch.nn.functional.linear(hidden_states, module.v_weight_U_top)
-                if tmp.device != module.v_weight_SVh_top.device:
-                    module.v_weight_SVh_top = module.v_weight_SVh_top.to(tmp.device)
-                
-                if kwargs['optim_bias']:
-                    v_bias = getattr(module, 'v_bias').to(tmp.device)
-                    value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top, v_bias)
+                if hasattr(module, 'v_weight_skip_perm'):
+                    if hidden_states.device != module.v_weight_U_top.device:
+                        module.v_weight_U_top = module.v_weight_U_top.to(hidden_states.device)
+                    if hidden_states.device != module.v_weight_skip_BA1.device:
+                        module.v_weight_skip_BA1 = module.v_weight_skip_BA1.to(hidden_states.device)
+                    if hidden_states.device != module.v_weight_skip_invA1.device:
+                        module.v_weight_skip_invA1 = module.v_weight_skip_invA1.to(hidden_states.device)
+
+                    v_bias = None
+                    if kwargs['optim_bias']:
+                        v_bias = getattr(module, 'v_bias').to(hidden_states.device)
+
+                    value_states = proj_svd_skip_llm(
+                        hidden_states,
+                        module.v_weight_U_top,
+                        module.v_weight_skip_BA1,
+                        module.v_weight_skip_invA1,
+                        module.v_weight_skip_perm,
+                        b=v_bias,
+                    )
                 else:
-                    value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top)
+                    if hidden_states.device != module.v_weight_U_top.device:
+                        module.v_weight_U_top = module.v_weight_U_top.to(hidden_states.device)
+                    tmp = torch.nn.functional.linear(hidden_states, module.v_weight_U_top)
+                    if tmp.device != module.v_weight_SVh_top.device:
+                        module.v_weight_SVh_top = module.v_weight_SVh_top.to(tmp.device)
+                    
+                    if kwargs['optim_bias']:
+                        v_bias = getattr(module, 'v_bias').to(tmp.device)
+                        value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top, v_bias)
+                    else:
+                        value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top)
                 
     query_states = query_states.view(bsz, q_len, module.num_heads, module.head_dim).transpose(1, 2)
     key_states = key_states.view(bsz, q_len, module.num_key_value_heads, module.head_dim).transpose(1, 2)
@@ -381,17 +444,38 @@ def llama_attn_forward_svd(module: torch.nn.Module,
         if kwargs['layer_idx'] not in kwargs['pruned_layer_idx_list'] or module.o_proj_use > 0:
             attn_output = module.o_proj(attn_output)
         else:
-            if attn_output.device != module.o_weight_U_top.device:
-                module.o_weight_U_top = module.o_weight_U_top.to(attn_output.device)
-            tmp = torch.nn.functional.linear(attn_output, module.o_weight_U_top)
-            if tmp.device != module.o_weight_SVh_top.device:
-                module.o_weight_SVh_top = module.o_weight_SVh_top.to(tmp.device)
-            
-            if kwargs['optim_bias']:
-                o_bias = getattr(module, 'o_bias').to(tmp.device)
-                attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top, o_bias)
+            if hasattr(module, 'o_weight_skip_perm'):
+                if attn_output.device != module.o_weight_U_top.device:
+                    module.o_weight_U_top = module.o_weight_U_top.to(attn_output.device)
+                if attn_output.device != module.o_weight_skip_BA1.device:
+                    module.o_weight_skip_BA1 = module.o_weight_skip_BA1.to(attn_output.device)
+                if attn_output.device != module.o_weight_skip_invA1.device:
+                    module.o_weight_skip_invA1 = module.o_weight_skip_invA1.to(attn_output.device)
+
+                o_bias = None
+                if kwargs['optim_bias']:
+                    o_bias = getattr(module, 'o_bias').to(attn_output.device)
+
+                attn_output = proj_svd_skip_llm(
+                    attn_output,
+                    module.o_weight_U_top,
+                    module.o_weight_skip_BA1,
+                    module.o_weight_skip_invA1,
+                    module.o_weight_skip_perm,
+                    b=o_bias,
+                )
             else:
-                attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top)
+                if attn_output.device != module.o_weight_U_top.device:
+                    module.o_weight_U_top = module.o_weight_U_top.to(attn_output.device)
+                tmp = torch.nn.functional.linear(attn_output, module.o_weight_U_top)
+                if tmp.device != module.o_weight_SVh_top.device:
+                    module.o_weight_SVh_top = module.o_weight_SVh_top.to(tmp.device)
+                
+                if kwargs['optim_bias']:
+                    o_bias = getattr(module, 'o_bias').to(tmp.device)
+                    attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top, o_bias)
+                else:
+                    attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top)
             
     if not output_attentions:
         attn_weights = None
@@ -406,32 +490,75 @@ def mistral_mlp_forward_svd_llm(module, inp, **kwargs):
         if module.gate_proj_use > 0:
             h_gate = module.act_fn(module.gate_proj(inp))
         else:
-            if inp.device != module.gate_weight_U_top.device:
-                module.gate_weight_U_top = module.gate_weight_U_top.to(inp.device)
-            tmp = torch.nn.functional.linear(inp, module.gate_weight_U_top)
-            if tmp.device != module.gate_weight_SVh_top.device:
-                module.gate_weight_SVh_top = module.gate_weight_SVh_top.to(tmp.device)
-            
-            if kwargs['optim_bias']:
-                gate_bias = getattr(module, 'gate_bias').to(tmp.device)
-                h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top, gate_bias))
+            if hasattr(module, 'gate_weight_skip_perm'):
+                if inp.device != module.gate_weight_U_top.device:
+                    module.gate_weight_U_top = module.gate_weight_U_top.to(inp.device)
+                if inp.device != module.gate_weight_skip_BA1.device:
+                    module.gate_weight_skip_BA1 = module.gate_weight_skip_BA1.to(inp.device)
+                if inp.device != module.gate_weight_skip_invA1.device:
+                    module.gate_weight_skip_invA1 = module.gate_weight_skip_invA1.to(inp.device)
+
+                gate_bias = None
+                if kwargs['optim_bias']:
+                    gate_bias = getattr(module, 'gate_bias').to(inp.device)
+
+                gate_out = proj_svd_skip_llm(
+                    inp,
+                    module.gate_weight_U_top,
+                    module.gate_weight_skip_BA1,
+                    module.gate_weight_skip_invA1,
+                    module.gate_weight_skip_perm,
+                    b=gate_bias,
+                )
+                h_gate = module.act_fn(gate_out)
             else:
-                h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top))
+                if inp.device != module.gate_weight_U_top.device:
+                    module.gate_weight_U_top = module.gate_weight_U_top.to(inp.device)
+                tmp = torch.nn.functional.linear(inp, module.gate_weight_U_top)
+                if tmp.device != module.gate_weight_SVh_top.device:
+                    module.gate_weight_SVh_top = module.gate_weight_SVh_top.to(tmp.device)
+                
+                if kwargs['optim_bias']:
+                    gate_bias = getattr(module, 'gate_bias').to(tmp.device)
+                    h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top, gate_bias))
+                else:
+                    h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top))
                 
         if module.up_proj_use > 0:
             h_up = module.up_proj(inp)
         else:
-            if inp.device != module.up_weight_U_top.device:
-                module.up_weight_U_top = module.up_weight_U_top.to(inp.device)
-            tmp = torch.nn.functional.linear(inp, module.up_weight_U_top)
-            if tmp.device != module.up_weight_SVh_top.device:
-                module.up_weight_SVh_top = module.up_weight_SVh_top.to(tmp.device)
-            
-            if kwargs['optim_bias']:
-                up_bias = getattr(module, 'up_bias').to(tmp.device)
-                h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top, up_bias)
+            if hasattr(module, 'up_weight_skip_perm'):
+                if inp.device != module.up_weight_U_top.device:
+                    module.up_weight_U_top = module.up_weight_U_top.to(inp.device)
+                if inp.device != module.up_weight_skip_BA1.device:
+                    module.up_weight_skip_BA1 = module.up_weight_skip_BA1.to(inp.device)
+                if inp.device != module.up_weight_skip_invA1.device:
+                    module.up_weight_skip_invA1 = module.up_weight_skip_invA1.to(inp.device)
+
+                up_bias = None
+                if kwargs['optim_bias']:
+                    up_bias = getattr(module, 'up_bias').to(inp.device)
+
+                h_up = proj_svd_skip_llm(
+                    inp,
+                    module.up_weight_U_top,
+                    module.up_weight_skip_BA1,
+                    module.up_weight_skip_invA1,
+                    module.up_weight_skip_perm,
+                    b=up_bias,
+                )
             else:
-                h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top)
+                if inp.device != module.up_weight_U_top.device:
+                    module.up_weight_U_top = module.up_weight_U_top.to(inp.device)
+                tmp = torch.nn.functional.linear(inp, module.up_weight_U_top)
+                if tmp.device != module.up_weight_SVh_top.device:
+                    module.up_weight_SVh_top = module.up_weight_SVh_top.to(tmp.device)
+                
+                if kwargs['optim_bias']:
+                    up_bias = getattr(module, 'up_bias').to(tmp.device)
+                    h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top, up_bias)
+                else:
+                    h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top)
                 
         if h_gate.device != h_up.device:
             h_gate = h_gate.to(h_up.device)
@@ -440,17 +567,38 @@ def mistral_mlp_forward_svd_llm(module, inp, **kwargs):
         if module.down_proj_use > 0:
             down_proj = module.down_proj(intermediate_states)
         else:
-            if intermediate_states.device != module.down_weight_U_top.device:
-                module.down_weight_U_top = module.down_weight_U_top.to(intermediate_states.device)
-            tmp = torch.nn.functional.linear(intermediate_states, module.down_weight_U_top)
-            if tmp.device != module.down_weight_SVh_top.device:
-                module.down_weight_SVh_top = module.down_weight_SVh_top.to(tmp.device)
-            
-            if kwargs['optim_bias']:
-                down_bias = getattr(module, 'down_bias').to(tmp.device)
-                down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top, down_bias)
+            if hasattr(module, 'down_weight_skip_perm'):
+                if intermediate_states.device != module.down_weight_U_top.device:
+                    module.down_weight_U_top = module.down_weight_U_top.to(intermediate_states.device)
+                if intermediate_states.device != module.down_weight_skip_BA1.device:
+                    module.down_weight_skip_BA1 = module.down_weight_skip_BA1.to(intermediate_states.device)
+                if intermediate_states.device != module.down_weight_skip_invA1.device:
+                    module.down_weight_skip_invA1 = module.down_weight_skip_invA1.to(intermediate_states.device)
+
+                down_bias = None
+                if kwargs['optim_bias']:
+                    down_bias = getattr(module, 'down_bias').to(intermediate_states.device)
+
+                down_proj = proj_svd_skip_llm(
+                    intermediate_states,
+                    module.down_weight_U_top,
+                    module.down_weight_skip_BA1,
+                    module.down_weight_skip_invA1,
+                    module.down_weight_skip_perm,
+                    b=down_bias,
+                )
             else:
-                down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top)
+                if intermediate_states.device != module.down_weight_U_top.device:
+                    module.down_weight_U_top = module.down_weight_U_top.to(intermediate_states.device)
+                tmp = torch.nn.functional.linear(intermediate_states, module.down_weight_U_top)
+                if tmp.device != module.down_weight_SVh_top.device:
+                    module.down_weight_SVh_top = module.down_weight_SVh_top.to(tmp.device)
+                
+                if kwargs['optim_bias']:
+                    down_bias = getattr(module, 'down_bias').to(tmp.device)
+                    down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top, down_bias)
+                else:
+                    down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top)
             
     return down_proj
 
@@ -603,32 +751,76 @@ def qwen3_mlp_forward_svd_llm(module, inp, **kwargs):
         if module.gate_proj_use > 0:
             h_gate = module.act_fn(module.gate_proj(inp))
         else:
-            if inp.device != module.gate_weight_U_top.device:
-                module.gate_weight_U_top = module.gate_weight_U_top.to(inp.device)
-            tmp = torch.nn.functional.linear(inp, module.gate_weight_U_top)
-            if tmp.device != module.gate_weight_SVh_top.device:
-                module.gate_weight_SVh_top = module.gate_weight_SVh_top.to(tmp.device)
-            
-            if kwargs['optim_bias']:
-                gate_bias = getattr(module, 'gate_bias').to(tmp.device)
-                h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top, gate_bias))
+            if hasattr(module, 'gate_weight_skip_perm'):
+                if inp.device != module.gate_weight_U_top.device:
+                    module.gate_weight_U_top = module.gate_weight_U_top.to(inp.device)
+                if inp.device != module.gate_weight_skip_BA1.device:
+                    module.gate_weight_skip_BA1 = module.gate_weight_skip_BA1.to(inp.device)
+                if inp.device != module.gate_weight_skip_invA1.device:
+                    module.gate_weight_skip_invA1 = module.gate_weight_skip_invA1.to(inp.device)
+
+                gate_bias = None
+                if kwargs['optim_bias']:
+                    gate_bias = getattr(module, 'gate_bias').to(inp.device)
+
+                gate_out = proj_svd_skip_llm(
+                    inp,
+                    module.gate_weight_U_top,
+                    module.gate_weight_skip_BA1,
+                    module.gate_weight_skip_invA1,
+                    module.gate_weight_skip_perm,
+                    b=gate_bias,
+                )
+                h_gate = module.act_fn(gate_out)
             else:
-                h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top))
+                if inp.device != module.gate_weight_U_top.device:
+                    module.gate_weight_U_top = module.gate_weight_U_top.to(inp.device)
+                tmp = torch.nn.functional.linear(inp, module.gate_weight_U_top)
+                if tmp.device != module.gate_weight_SVh_top.device:
+                    module.gate_weight_SVh_top = module.gate_weight_SVh_top.to(tmp.device)
+                
+                if kwargs['optim_bias']:
+                    gate_bias = getattr(module, 'gate_bias').to(tmp.device)
+                    h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top, gate_bias))
+                else:
+                    h_gate = module.act_fn(torch.nn.functional.linear(tmp, module.gate_weight_SVh_top))
                 
         if module.up_proj_use > 0:
             h_up = module.up_proj(inp)
         else:
-            if inp.device != module.up_weight_U_top.device:
-                module.up_weight_U_top = module.up_weight_U_top.to(inp.device)
-            tmp = torch.nn.functional.linear(inp, module.up_weight_U_top)
-            if tmp.device != module.up_weight_SVh_top.device:
-                module.up_weight_SVh_top = module.up_weight_SVh_top.to(tmp.device)
-            
-            if kwargs['optim_bias']:
-                up_bias = getattr(module, 'up_bias').to(tmp.device)
-                h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top, up_bias)
+            if hasattr(module, 'up_weight_skip_perm'):
+                if inp.device != module.up_weight_U_top.device:
+                    module.up_weight_U_top = module.up_weight_U_top.to(inp.device)
+                if inp.device != module.up_weight_skip_BA1.device:
+                    module.up_weight_skip_BA1 = module.up_weight_skip_BA1.to(inp.device)
+                if inp.device != module.up_weight_skip_invA1.device:
+                    module.up_weight_skip_invA1 = module.up_weight_skip_invA1.to(inp.device)
+
+                up_bias = None
+                if kwargs['optim_bias']:
+                    up_bias = getattr(module, 'up_bias').to(inp.device)
+
+                up_out = proj_svd_skip_llm(
+                    inp,
+                    module.up_weight_U_top,
+                    module.up_weight_skip_BA1,
+                    module.up_weight_skip_invA1,
+                    module.up_weight_skip_perm,
+                    b=up_bias,
+                )
+                h_up = up_out
             else:
-                h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top)
+                if inp.device != module.up_weight_U_top.device:
+                    module.up_weight_U_top = module.up_weight_U_top.to(inp.device)
+                tmp = torch.nn.functional.linear(inp, module.up_weight_U_top)
+                if tmp.device != module.up_weight_SVh_top.device:
+                    module.up_weight_SVh_top = module.up_weight_SVh_top.to(tmp.device)
+                
+                if kwargs['optim_bias']:
+                    up_bias = getattr(module, 'up_bias').to(tmp.device)
+                    h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top, up_bias)
+                else:
+                    h_up = torch.nn.functional.linear(tmp, module.up_weight_SVh_top)
                 
         if h_gate.device != h_up.device:
             h_gate = h_gate.to(h_up.device)
@@ -637,17 +829,38 @@ def qwen3_mlp_forward_svd_llm(module, inp, **kwargs):
         if module.down_proj_use > 0:
             down_proj = module.down_proj(intermediate_states)
         else:
-            if intermediate_states.device != module.down_weight_U_top.device:
-                module.down_weight_U_top = module.down_weight_U_top.to(intermediate_states.device)
-            tmp = torch.nn.functional.linear(intermediate_states, module.down_weight_U_top)
-            if tmp.device != module.down_weight_SVh_top.device:
-                module.down_weight_SVh_top = module.down_weight_SVh_top.to(tmp.device)
-            
-            if kwargs['optim_bias']:
-                down_bias = getattr(module, 'down_bias').to(tmp.device)
-                down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top, down_bias)
+            if hasattr(module, 'down_weight_skip_perm'):
+                if intermediate_states.device != module.down_weight_U_top.device:
+                    module.down_weight_U_top = module.down_weight_U_top.to(intermediate_states.device)
+                if intermediate_states.device != module.down_weight_skip_BA1.device:
+                    module.down_weight_skip_BA1 = module.down_weight_skip_BA1.to(intermediate_states.device)
+                if intermediate_states.device != module.down_weight_skip_invA1.device:
+                    module.down_weight_skip_invA1 = module.down_weight_skip_invA1.to(intermediate_states.device)
+
+                down_bias = None
+                if kwargs['optim_bias']:
+                    down_bias = getattr(module, 'down_bias').to(intermediate_states.device)
+
+                down_proj = proj_svd_skip_llm(
+                    intermediate_states,
+                    module.down_weight_U_top,
+                    module.down_weight_skip_BA1,
+                    module.down_weight_skip_invA1,
+                    module.down_weight_skip_perm,
+                    b=down_bias,
+                )
             else:
-                down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top)
+                if intermediate_states.device != module.down_weight_U_top.device:
+                    module.down_weight_U_top = module.down_weight_U_top.to(intermediate_states.device)
+                tmp = torch.nn.functional.linear(intermediate_states, module.down_weight_U_top)
+                if tmp.device != module.down_weight_SVh_top.device:
+                    module.down_weight_SVh_top = module.down_weight_SVh_top.to(tmp.device)
+                
+                if kwargs['optim_bias']:
+                    down_bias = getattr(module, 'down_bias').to(tmp.device)
+                    down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top, down_bias)
+                else:
+                    down_proj = torch.nn.functional.linear(tmp, module.down_weight_SVh_top)
     
     return down_proj
 
@@ -723,47 +936,113 @@ def qwen3_attn_forward_svd(module: torch.nn.Module,
         if module.q_proj_use > 0:
             query_states = module.q_norm(module.q_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
         else:
-            if hidden_states.device != module.q_weight_U_top.device:
-                module.q_weight_U_top = module.q_weight_U_top.to(hidden_states.device)
-            tmp = torch.nn.functional.linear(hidden_states, module.q_weight_U_top)
-            if tmp.device != module.q_weight_SVh_top.device:
-                module.q_weight_SVh_top = module.q_weight_SVh_top.to(tmp.device)
-            if kwargs['optim_bias']:
-                q_bias = getattr(module, 'q_bias').to(tmp.device)
-                query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top, q_bias)
+            if hasattr(module, 'q_weight_skip_perm'):
+                if hidden_states.device != module.q_weight_U_top.device:
+                    module.q_weight_U_top = module.q_weight_U_top.to(hidden_states.device)
+                if hidden_states.device != module.q_weight_skip_BA1.device:
+                    module.q_weight_skip_BA1 = module.q_weight_skip_BA1.to(hidden_states.device)
+                if hidden_states.device != module.q_weight_skip_invA1.device:
+                    module.q_weight_skip_invA1 = module.q_weight_skip_invA1.to(hidden_states.device)
+
+                q_bias = None
+                if kwargs['optim_bias']:
+                    q_bias = getattr(module, 'q_bias').to(hidden_states.device)
+
+                q_out = proj_svd_skip_llm(
+                    hidden_states,
+                    module.q_weight_U_top,
+                    module.q_weight_skip_BA1,
+                    module.q_weight_skip_invA1,
+                    module.q_weight_skip_perm,
+                    b=q_bias,
+                )
+                query_states = module.q_norm(q_out.view(hidden_shape)).transpose(1, 2)
             else:
-                query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top)
-            query_states = module.q_norm(query_states.view(hidden_shape)).transpose(1, 2)
+                if hidden_states.device != module.q_weight_U_top.device:
+                    module.q_weight_U_top = module.q_weight_U_top.to(hidden_states.device)
+                tmp = torch.nn.functional.linear(hidden_states, module.q_weight_U_top)
+                if tmp.device != module.q_weight_SVh_top.device:
+                    module.q_weight_SVh_top = module.q_weight_SVh_top.to(tmp.device)
+                if kwargs['optim_bias']:
+                    q_bias = getattr(module, 'q_bias').to(tmp.device)
+                    query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top, q_bias)
+                else:
+                    query_states = torch.nn.functional.linear(tmp, module.q_weight_SVh_top)
+                query_states = module.q_norm(query_states.view(hidden_shape)).transpose(1, 2)
             
         if module.k_proj_use > 0:
             key_states = module.k_norm(module.k_proj(hidden_states).view(hidden_shape)).transpose(1, 2)
         else:
-            if hidden_states.device != module.k_weight_U_top.device:
-                module.k_weight_U_top = module.k_weight_U_top.to(hidden_states.device)
-            tmp = torch.nn.functional.linear(hidden_states, module.k_weight_U_top)
-            if tmp.device != module.k_weight_SVh_top.device:
-                module.k_weight_SVh_top = module.k_weight_SVh_top.to(tmp.device)
-            if kwargs['optim_bias']:
-                k_bias = getattr(module, 'k_bias').to(tmp.device)
-                key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top, k_bias)
+            if hasattr(module, 'k_weight_skip_perm'):
+                if hidden_states.device != module.k_weight_U_top.device:
+                    module.k_weight_U_top = module.k_weight_U_top.to(hidden_states.device)
+                if hidden_states.device != module.k_weight_skip_BA1.device:
+                    module.k_weight_skip_BA1 = module.k_weight_skip_BA1.to(hidden_states.device)
+                if hidden_states.device != module.k_weight_skip_invA1.device:
+                    module.k_weight_skip_invA1 = module.k_weight_skip_invA1.to(hidden_states.device)
+
+                k_bias = None
+                if kwargs['optim_bias']:
+                    k_bias = getattr(module, 'k_bias').to(hidden_states.device)
+
+                k_out = proj_svd_skip_llm(
+                    hidden_states,
+                    module.k_weight_U_top,
+                    module.k_weight_skip_BA1,
+                    module.k_weight_skip_invA1,
+                    module.k_weight_skip_perm,
+                    b=k_bias,
+                )
+                key_states = module.k_norm(k_out.view(hidden_shape)).transpose(1, 2)
             else:
-                key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top)
-            key_states = module.k_norm(key_states.view(hidden_shape)).transpose(1, 2)
+                if hidden_states.device != module.k_weight_U_top.device:
+                    module.k_weight_U_top = module.k_weight_U_top.to(hidden_states.device)
+                tmp = torch.nn.functional.linear(hidden_states, module.k_weight_U_top)
+                if tmp.device != module.k_weight_SVh_top.device:
+                    module.k_weight_SVh_top = module.k_weight_SVh_top.to(tmp.device)
+                if kwargs['optim_bias']:
+                    k_bias = getattr(module, 'k_bias').to(tmp.device)
+                    key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top, k_bias)
+                else:
+                    key_states = torch.nn.functional.linear(tmp, module.k_weight_SVh_top)
+                key_states = module.k_norm(key_states.view(hidden_shape)).transpose(1, 2)
             
         if module.v_proj_use > 0:
             value_states = module.v_proj(hidden_states).view(hidden_shape).transpose(1, 2)
         else:
-            if hidden_states.device != module.v_weight_U_top.device:
-                module.v_weight_U_top = module.v_weight_U_top.to(hidden_states.device)
-            tmp = torch.nn.functional.linear(hidden_states, module.v_weight_U_top)
-            if tmp.device != module.v_weight_SVh_top.device:
-                module.v_weight_SVh_top = module.v_weight_SVh_top.to(tmp.device)
-            if kwargs['optim_bias']:
-                v_bias = getattr(module, 'v_bias').to(tmp.device)
-                value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top, v_bias)
+            if hasattr(module, 'v_weight_skip_perm'):
+                if hidden_states.device != module.v_weight_U_top.device:
+                    module.v_weight_U_top = module.v_weight_U_top.to(hidden_states.device)
+                if hidden_states.device != module.v_weight_skip_BA1.device:
+                    module.v_weight_skip_BA1 = module.v_weight_skip_BA1.to(hidden_states.device)
+                if hidden_states.device != module.v_weight_skip_invA1.device:
+                    module.v_weight_skip_invA1 = module.v_weight_skip_invA1.to(hidden_states.device)
+
+                v_bias = None
+                if kwargs['optim_bias']:
+                    v_bias = getattr(module, 'v_bias').to(hidden_states.device)
+
+                v_out = proj_svd_skip_llm(
+                    hidden_states,
+                    module.v_weight_U_top,
+                    module.v_weight_skip_BA1,
+                    module.v_weight_skip_invA1,
+                    module.v_weight_skip_perm,
+                    b=v_bias,
+                )
+                value_states = v_out.view(hidden_shape).transpose(1, 2)
             else:
-                value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top)
-            value_states = value_states.view(hidden_shape).transpose(1, 2)
+                if hidden_states.device != module.v_weight_U_top.device:
+                    module.v_weight_U_top = module.v_weight_U_top.to(hidden_states.device)
+                tmp = torch.nn.functional.linear(hidden_states, module.v_weight_U_top)
+                if tmp.device != module.v_weight_SVh_top.device:
+                    module.v_weight_SVh_top = module.v_weight_SVh_top.to(tmp.device)
+                if kwargs['optim_bias']:
+                    v_bias = getattr(module, 'v_bias').to(tmp.device)
+                    value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top, v_bias)
+                else:
+                    value_states = torch.nn.functional.linear(tmp, module.v_weight_SVh_top)
+                value_states = value_states.view(hidden_shape).transpose(1, 2)
     
     cos, sin = position_embeddings
     query_states, key_states = apply_rotary_pos_emb_Qwen3(query_states, key_states, cos, sin)
@@ -794,16 +1073,37 @@ def qwen3_attn_forward_svd(module: torch.nn.Module,
     if kwargs['layer_idx'] not in kwargs['pruned_layer_idx_list'] or module.o_proj_use > 0:
         attn_output = module.o_proj(attn_output)
     else:
-        if attn_output.device != module.o_weight_U_top.device:
-            module.o_weight_U_top = module.o_weight_U_top.to(attn_output.device)
-        tmp = torch.nn.functional.linear(attn_output, module.o_weight_U_top)
-        if tmp.device != module.o_weight_SVh_top.device:
-            module.o_weight_SVh_top = module.o_weight_SVh_top.to(tmp.device)
-        if kwargs['optim_bias']:
-            o_bias = getattr(module, 'o_bias').to(tmp.device)
-            attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top, o_bias)
+        if hasattr(module, 'o_weight_skip_perm'):
+            if attn_output.device != module.o_weight_U_top.device:
+                module.o_weight_U_top = module.o_weight_U_top.to(attn_output.device)
+            if attn_output.device != module.o_weight_skip_BA1.device:
+                module.o_weight_skip_BA1 = module.o_weight_skip_BA1.to(attn_output.device)
+            if attn_output.device != module.o_weight_skip_invA1.device:
+                module.o_weight_skip_invA1 = module.o_weight_skip_invA1.to(attn_output.device)
+
+            o_bias = None
+            if kwargs['optim_bias']:
+                o_bias = getattr(module, 'o_bias').to(attn_output.device)
+
+            attn_output = proj_svd_skip_llm(
+                attn_output,
+                module.o_weight_U_top,
+                module.o_weight_skip_BA1,
+                module.o_weight_skip_invA1,
+                module.o_weight_skip_perm,
+                b=o_bias,
+            )
         else:
-            attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top)
+            if attn_output.device != module.o_weight_U_top.device:
+                module.o_weight_U_top = module.o_weight_U_top.to(attn_output.device)
+            tmp = torch.nn.functional.linear(attn_output, module.o_weight_U_top)
+            if tmp.device != module.o_weight_SVh_top.device:
+                module.o_weight_SVh_top = module.o_weight_SVh_top.to(tmp.device)
+            if kwargs['optim_bias']:
+                o_bias = getattr(module, 'o_bias').to(tmp.device)
+                attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top, o_bias)
+            else:
+                attn_output = torch.nn.functional.linear(tmp, module.o_weight_SVh_top)
     
     return attn_output, attn_weights
 
@@ -895,6 +1195,51 @@ def proj_svd_llm(input, A, B, b=None):
     else:
         res = torch.nn.functional.linear(tmp, B)
     return res
+
+
+def proj_svd_skip_llm(
+    input: torch.Tensor,
+    A: torch.Tensor,
+    BA1: torch.Tensor,
+    invA1: torch.Tensor,
+    perm: torch.Tensor,
+    b: Optional[torch.Tensor] = None,
+):
+    """
+    SkipCat-style stable projection.
+
+    input (..., din)
+    A: (k, din)  [projection matrix]
+    BA1: (out, k) where BA1 = B @ A1
+    invA1: (k, k) inverse of A1
+    perm: (din,) permutation of input columns for forming A1/A2
+    """
+    k = invA1.shape[0]
+
+    if input.device != perm.device:
+        perm = perm.to(input.device)
+
+    x_perm = input.index_select(-1, perm)  # (..., din)
+    x1 = x_perm[..., :k]  # (..., k)
+    x2 = x_perm[..., k:]  # (..., din-k)
+
+    perm_rest = perm[k:]
+    # A2 = A[:, perm_rest], shape (k, din-k)
+    A2 = A.index_select(1, perm_rest)
+
+    # y2 = A2 @ x2^T  -> F.linear(x2, A2) gives x2 @ A2^T
+    y2 = F.linear(x2, A2)  # (..., k)
+
+    # y = x1 + invA1 @ y2^T -> F.linear(y2, invA1) gives y2 @ invA1^T
+    y = x1 + F.linear(y2, invA1)  # (..., k)
+
+    # out = BA1 @ y^T -> F.linear(y, BA1) gives y @ BA1^T
+    if b is not None:
+        b = b.to(input.device)
+        out = F.linear(y, BA1, b)
+    else:
+        out = F.linear(y, BA1)  # (..., out)
+    return out
 
 
 def opt_attn_forward_svd(module: torch.nn.Module, 
