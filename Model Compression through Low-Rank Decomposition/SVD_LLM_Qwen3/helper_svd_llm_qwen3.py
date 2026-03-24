@@ -91,8 +91,8 @@ class Helper(contextlib.ContextDecorator):
                                     invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
                                     BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
                                     module.register_buffer('gate_weight_skip_perm', perm)
-                                    module.register_buffer('gate_weight_skip_invA1', invA1.to(torch.bfloat16))
-                                    module.register_buffer('gate_weight_skip_BA1', BA1.to(torch.bfloat16))
+                                    module.register_buffer('gate_weight_skip_invA1', invA1.to(torch.float32))
+                                    module.register_buffer('gate_weight_skip_BA1', BA1.to(torch.float32))
                                 module.gate_proj = None
                                 del module.gate_proj
                                 utils.clear_torch_cache()
@@ -105,8 +105,8 @@ class Helper(contextlib.ContextDecorator):
                                     invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
                                     BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
                                     module.register_buffer('up_weight_skip_perm', perm)
-                                    module.register_buffer('up_weight_skip_invA1', invA1.to(torch.bfloat16))
-                                    module.register_buffer('up_weight_skip_BA1', BA1.to(torch.bfloat16))
+                                    module.register_buffer('up_weight_skip_invA1', invA1.to(torch.float32))
+                                    module.register_buffer('up_weight_skip_BA1', BA1.to(torch.float32))
                                 module.up_proj = None
                                 del module.up_proj
                                 utils.clear_torch_cache()
@@ -119,8 +119,8 @@ class Helper(contextlib.ContextDecorator):
                                     invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
                                     BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
                                     module.register_buffer('down_weight_skip_perm', perm)
-                                    module.register_buffer('down_weight_skip_invA1', invA1.to(torch.bfloat16))
-                                    module.register_buffer('down_weight_skip_BA1', BA1.to(torch.bfloat16))
+                                    module.register_buffer('down_weight_skip_invA1', invA1.to(torch.float32))
+                                    module.register_buffer('down_weight_skip_BA1', BA1.to(torch.float32))
                                 module.down_proj = None
                                 del module.down_proj
                                 utils.clear_torch_cache()
@@ -149,8 +149,8 @@ class Helper(contextlib.ContextDecorator):
                                     invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
                                     BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
                                     module.register_buffer('q_weight_skip_perm', perm)
-                                    module.register_buffer('q_weight_skip_invA1', invA1.to(torch.bfloat16))
-                                    module.register_buffer('q_weight_skip_BA1', BA1.to(torch.bfloat16))
+                                    module.register_buffer('q_weight_skip_invA1', invA1.to(torch.float32))
+                                    module.register_buffer('q_weight_skip_BA1', BA1.to(torch.float32))
                                 module.q_proj = None
                                 del module.q_proj
                                 utils.clear_torch_cache()
@@ -163,8 +163,8 @@ class Helper(contextlib.ContextDecorator):
                                     invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
                                     BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
                                     module.register_buffer('k_weight_skip_perm', perm)
-                                    module.register_buffer('k_weight_skip_invA1', invA1.to(torch.bfloat16))
-                                    module.register_buffer('k_weight_skip_BA1', BA1.to(torch.bfloat16))
+                                    module.register_buffer('k_weight_skip_invA1', invA1.to(torch.float32))
+                                    module.register_buffer('k_weight_skip_BA1', BA1.to(torch.float32))
                                 module.k_proj = None
                                 del module.k_proj
                                 utils.clear_torch_cache()
@@ -177,8 +177,8 @@ class Helper(contextlib.ContextDecorator):
                                     invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
                                     BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
                                     module.register_buffer('o_weight_skip_perm', perm)
-                                    module.register_buffer('o_weight_skip_invA1', invA1.to(torch.bfloat16))
-                                    module.register_buffer('o_weight_skip_BA1', BA1.to(torch.bfloat16))
+                                    module.register_buffer('o_weight_skip_invA1', invA1.to(torch.float32))
+                                    module.register_buffer('o_weight_skip_BA1', BA1.to(torch.float32))
                                 module.o_proj = None
                                 del module.o_proj
                                 utils.clear_torch_cache()
@@ -191,8 +191,8 @@ class Helper(contextlib.ContextDecorator):
                                     invA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_invA1"), map_location=torch.device(infer_device()))
                                     BA1 = torch.load(os.path.join(dump_dest, f"{name}.{suffix}.skip_BA1"), map_location=torch.device(infer_device()))
                                     module.register_buffer('v_weight_skip_perm', perm)
-                                    module.register_buffer('v_weight_skip_invA1', invA1.to(torch.bfloat16))
-                                    module.register_buffer('v_weight_skip_BA1', BA1.to(torch.bfloat16))
+                                    module.register_buffer('v_weight_skip_invA1', invA1.to(torch.float32))
+                                    module.register_buffer('v_weight_skip_BA1', BA1.to(torch.float32))
                                 module.v_proj = None
                                 del module.v_proj
                                 utils.clear_torch_cache()

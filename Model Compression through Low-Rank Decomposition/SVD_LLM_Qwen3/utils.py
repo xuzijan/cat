@@ -653,8 +653,9 @@ def eval_mmlu(model, tokenizer, ntrain, data_dir):
 
 def eval_ppl(model, tokenizer):
     model.eval()
-    max_length = 4096   # model.config.max_position_embeddings
-    stride = max_length
+    # Reduce eval window to avoid OOM when GPU memory is contested.
+    max_length = 2048
+    stride = 2048
     test = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")["text"]
     nlls = []
     encodings = tokenizer("\n\n".join(test), return_tensors="pt")

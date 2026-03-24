@@ -1215,31 +1215,32 @@ def proj_svd_skip_llm(
     perm: (din,) permutation of input columns for forming A1/A2
     """
     k = invA1.shape[0]
+    in_dtype = input.dtype
 
     if input.device != perm.device:
         perm = perm.to(input.device)
+    if A.device != input.device:
+        A = A.to(input.device)
+    if invA1.device != input.device:
+        invA1 = invA1.to(input.device)
+    if BA1.device != input.device:
+        BA1 = BA1.to(input.device)
 
-    x_perm = input.index_select(-1, perm)  # (..., din)
+    # Keep the Schur-complement path in FP32 for numerical stability.
+    x_perm = input.index_select(-1, perm).float()  # (..., din)
     x1 = x_perm[..., :k]  # (..., k)
     x2 = x_perm[..., k:]  # (..., din-k)
 
     perm_rest = perm[k:]
-    # A2 = A[:, perm_rest], shape (k, din-k)
-    A2 = A.index_select(1, perm_rest)
-
-    # y2 = A2 @ x2^T  -> F.linear(x2, A2) gives x2 @ A2^T
+    A2 = A.index_select(1, perm_rest).float()  # (k, din-k)
     y2 = F.linear(x2, A2)  # (..., k)
+    y = x1 + F.linear(y2, invA1.float())  # (..., k)
 
-    # y = x1 + invA1 @ y2^T -> F.linear(y2, invA1) gives y2 @ invA1^T
-    y = x1 + F.linear(y2, invA1)  # (..., k)
-
-    # out = BA1 @ y^T -> F.linear(y, BA1) gives y @ BA1^T
     if b is not None:
-        b = b.to(input.device)
-        out = F.linear(y, BA1, b)
+        out = F.linear(y, BA1.float(), b.to(input.device).float())
     else:
-        out = F.linear(y, BA1)  # (..., out)
-    return out
+        out = F.linear(y, BA1.float())  # (..., out)
+    return out.to(in_dtype)
 
 
 def opt_attn_forward_svd(module: torch.nn.Module, 

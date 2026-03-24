@@ -300,16 +300,16 @@ def cli(**kwargs):
                             BA1_v = Bv @ A1  # (out_v x k_shared)
 
                         torch.save(perm.cpu(), os.path.join(dump_dest, f"{q_name}.skip_perm"))
-                        torch.save(invA1.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{q_name}.skip_invA1"))
-                        torch.save(BA1_q.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{q_name}.skip_BA1"))
+                        torch.save(invA1.to(torch.float32).cpu(), os.path.join(dump_dest, f"{q_name}.skip_invA1"))
+                        torch.save(BA1_q.to(torch.float32).cpu(), os.path.join(dump_dest, f"{q_name}.skip_BA1"))
 
                         torch.save(perm.cpu(), os.path.join(dump_dest, f"{k_name}.skip_perm"))
-                        torch.save(invA1.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{k_name}.skip_invA1"))
-                        torch.save(BA1_k.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{k_name}.skip_BA1"))
+                        torch.save(invA1.to(torch.float32).cpu(), os.path.join(dump_dest, f"{k_name}.skip_invA1"))
+                        torch.save(BA1_k.to(torch.float32).cpu(), os.path.join(dump_dest, f"{k_name}.skip_BA1"))
 
                         torch.save(perm.cpu(), os.path.join(dump_dest, f"{v_name}.skip_perm"))
-                        torch.save(invA1.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{v_name}.skip_invA1"))
-                        torch.save(BA1_v.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{v_name}.skip_BA1"))
+                        torch.save(invA1.to(torch.float32).cpu(), os.path.join(dump_dest, f"{v_name}.skip_invA1"))
+                        torch.save(BA1_v.to(torch.float32).cpu(), os.path.join(dump_dest, f"{v_name}.skip_BA1"))
 
                     # Save q/k/v factors (hook expects per-matrix *.wu and *.wv).
                     torch.save(u_q, os.path.join(dump_dest, f"{q_name}.wu"))
@@ -401,12 +401,12 @@ def cli(**kwargs):
                             BA1_up = B_up @ A1  # (out_u x k_shared)
 
                         torch.save(perm.cpu(), os.path.join(dump_dest, f"{gate_name}.skip_perm"))
-                        torch.save(invA1.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{gate_name}.skip_invA1"))
-                        torch.save(BA1_gate.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{gate_name}.skip_BA1"))
+                        torch.save(invA1.to(torch.float32).cpu(), os.path.join(dump_dest, f"{gate_name}.skip_invA1"))
+                        torch.save(BA1_gate.to(torch.float32).cpu(), os.path.join(dump_dest, f"{gate_name}.skip_BA1"))
 
                         torch.save(perm.cpu(), os.path.join(dump_dest, f"{up_name}.skip_perm"))
-                        torch.save(invA1.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{up_name}.skip_invA1"))
-                        torch.save(BA1_up.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{up_name}.skip_BA1"))
+                        torch.save(invA1.to(torch.float32).cpu(), os.path.join(dump_dest, f"{up_name}.skip_invA1"))
+                        torch.save(BA1_up.to(torch.float32).cpu(), os.path.join(dump_dest, f"{up_name}.skip_BA1"))
 
                     torch.save(u_g, os.path.join(dump_dest, f"{gate_name}.wu"))
                     torch.save(v_shared, os.path.join(dump_dest, f"{gate_name}.wv"))
@@ -505,8 +505,8 @@ def cli(**kwargs):
 
             # Save to CPU to reduce GPU peak memory.
             torch.save(perm.to(torch.int64).cpu(), os.path.join(dump_dest, f"{name}.skip_perm"))
-            torch.save(invA1.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{name}.skip_invA1"))
-            torch.save(BA1.to(torch.bfloat16).cpu(), os.path.join(dump_dest, f"{name}.skip_BA1"))
+            torch.save(invA1.to(torch.float32).cpu(), os.path.join(dump_dest, f"{name}.skip_invA1"))
+            torch.save(BA1.to(torch.float32).cpu(), os.path.join(dump_dest, f"{name}.skip_BA1"))
 
         torch.save(u, os.path.join(dump_dest, f"{name}.wu"))
         torch.save(v, os.path.join(dump_dest, f"{name}.wv"))

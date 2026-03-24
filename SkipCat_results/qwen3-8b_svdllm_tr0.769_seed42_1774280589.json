@@ -1,0 +1,10 @@
+{
+  "model": "/data/Qwen3-8B",
+  "mode": "svdllm",
+  "target_rate": 0.769,
+  "compression_rate": 0.1999954093694769,
+  "ppl": 15.557600021362305,
+  "calib_prompts_json": "/home/xuzijian/cat/Model Compression through Low-Rank Decomposition/SVD_LLM_Qwen3/wiki_256_4096_qwen3.json",
+  "calib_num": 256,
+  "seed": 42
+}
